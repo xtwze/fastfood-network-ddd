@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title + ' · FastFood Network'}">FastFood Network</title>
+    <link rel="stylesheet" th:href="@{/main.css}">
+</head>
+<body>
+<header th:fragment="header">
+    <nav>
+        <a class="brand" th:href="@{/}">FastFood Network</a>
+        <a th:href="@{/purchasing}">Закупки</a>
+        <a th:href="@{/inventory}">Склад</a>
+        <a th:href="@{/orders}">Заказы</a>
+        <a th:href="@{/analytics}">Отчёт</a>
+    </nav>
+</header>
+</body>
+</html>

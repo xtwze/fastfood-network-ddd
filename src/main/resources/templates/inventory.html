@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Склад')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <h1>Склад</h1>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="notice" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <h2>Пригодный остаток</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr><th>Продукт</th><th>Остаток, кг</th><th>Порог, кг</th><th>Действия</th></tr>
+            </thead>
+            <tbody><tr th:each="balance : ${overview.balances}">
+                <td th:text="${balance.product.label()}"></td>
+                <td th:text="${balance.usable}"></td>
+                <td th:text="${balance.threshold}"></td>
+                <td>
+                    <div class="stock-links">
+                        <a th:href="@{/inventory/{product}/count(product=${balance.product.name()})}">Инвентаризация</a>
+                        <a th:if="${balance.critical}"
+                           th:href="@{/purchasing/replenish(product=${balance.product.name()})}">Дефицит · Подготовить закупку</a>
+                    </div>
+                    <form method="post" th:action="@{/inventory/{product}/consume(product=${balance.product.name()})}">
+                        <label th:for="|consume-${balance.product.name()}|">Расход, кг</label>
+                        <input th:id="|consume-${balance.product.name()}|" name="quantity" type="number"
+                               min="0.001" max="999999999.999" step="0.001" required>
+                        <button>Списать по FEFO</button>
+                    </form>
+                </td>
+            </tr></tbody>
+        </table>
+    </div>
+
+    <section th:unless="${counts.empty}">
+        <h2>Последние подсчёты</h2>
+        <table>
+            <thead><tr><th>Номер</th><th>Продукт</th><th>Корректировка</th></tr></thead>
+            <tbody><tr th:each="count : ${counts}">
+                <td><a th:href="@{/inventory/counts/{id}(id=${count.id})}" th:text="${count.id}"></a></td>
+                <td th:text="${count.product.label()}"></td>
+                <td th:text="${count.applied ? 'Применена' : 'Ожидает подтверждения'}"></td>
+            </tr></tbody>
+        </table>
+    </section>
+
+    <h2>Партии к списанию</h2>
+    <p th:if="${expired.empty}">Просроченных партий с остатком нет.</p>
+    <div th:unless="${expired.empty}">
+        <table>
+            <thead><tr><th>Партия</th><th>Продукт</th><th>Остаток, кг</th><th>Годен до</th></tr></thead>
+            <tbody><tr th:each="batch : ${expired}">
+                <td th:text="${batch.id}"></td><td th:text="${batch.product.label()}"></td>
+                <td th:text="${batch.quantity}"></td><td th:text="${batch.expiresOn}"></td>
+            </tr></tbody>
+        </table>
+        <form class="panel" method="post" th:action="@{/inventory/write-off}">
+            <button>Списать просрочку</button>
+        </form>
+    </div>
+
+    <h2>Партии</h2>
+    <p th:if="${overview.batches.empty}">Поступлений пока нет.</p>
+    <table th:unless="${overview.batches.empty}">
+        <thead><tr><th>Партия</th><th>Продукт</th><th>Остаток, кг</th><th>Годен до</th><th>Состояние</th></tr></thead>
+        <tbody><tr th:each="batch : ${overview.batches}">
+            <td th:text="${batch.id}"></td><td th:text="${batch.product.label()}"></td>
+            <td th:text="${batch.quantity}"></td><td th:text="${batch.expiresOn}"></td>
+            <td th:text="${batch.blocked ? 'Заблокирована' : (batch.usableOn(overview.date) ? 'Годна' : 'Просрочена')}"></td>
+        </tr></tbody>
+    </table>
+
+    <h2>Журнал движений</h2>
+    <p th:if="${overview.movements.empty}">Движений пока нет.</p>
+    <table th:unless="${overview.movements.empty}">
+        <thead><tr><th>Партия</th><th>Продукт</th><th>Операция</th><th>Изменение, кг</th></tr></thead>
+        <tbody><tr th:each="movement : ${overview.movements}">
+            <td th:text="${movement.batchId}"></td><td th:text="${movement.product.label()}"></td>
+            <td th:text="${movement.kind.label()}"></td><td th:text="${movement.quantity}"></td>
+        </tr></tbody>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Корректировка остатков')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <p><a th:href="@{/inventory}">Склад</a></p>
+    <h1 th:text="|Подсчёт №${count.id} · ${count.product.label()}|"></h1>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="notice" role="status" th:if="${count.applied}">Корректировка применена.</p>
+    <table>
+        <thead><tr><th>Партия</th><th>В учёте, кг</th><th>Фактически, кг</th><th>Разница, кг</th></tr></thead>
+        <tbody><tr th:each="line : ${lines}">
+            <td th:text="${line.batchId}"></td><td th:text="${line.expected}"></td>
+            <td th:text="${line.actual}"></td><td th:text="${line.difference()}"></td>
+        </tr></tbody>
+    </table>
+    <form class="panel" th:unless="${count.applied}" method="post" th:action="@{/inventory/counts/{id}/apply(id=${count.id})}">
+        <button>Применить корректировку</button>
+        <a th:href="@{/inventory/{product}/count(product=${count.product.name()})}">Новый подсчёт</a>
+    </form>
+</main>
+</body>
+</html>

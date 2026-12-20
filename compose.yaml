@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fastfood
+      POSTGRES_PASSWORD: local-fastfood
+      POSTGRES_DB: fastfood
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - fastfood-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fastfood -d fastfood"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: fastfood
+      CLICKHOUSE_PASSWORD: local-fastfood
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:58123:8123"
+    volumes:
+      - fastfood-analytics:/var/lib/clickhouse
+      - ./docker/clickhouse-local.xml:/etc/clickhouse-server/config.d/local.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep -q Ok"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+volumes:
+  fastfood-data:
+  fastfood-analytics:

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Закупки')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <h1>Закупки</h1>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <form class="panel" method="post" th:action="@{/purchasing}">
+        <label for="supplier">Поставщик</label>
+        <select id="supplier" name="supplier">
+            <option th:each="supplier : ${suppliers}" th:text="${supplier}"></option>
+        </select>
+        <button>Создать черновик</button>
+    </form>
+    <p th:if="${purchases.empty}">Закупок пока нет.</p>
+    <table th:unless="${purchases.empty}">
+        <thead><tr><th>Номер</th><th>Поставщик</th><th>Статус</th></tr></thead>
+        <tbody>
+        <tr th:each="purchase : ${purchases}">
+            <td><a th:href="@{/purchasing/{id}(id=${purchase.id})}" th:text="${purchase.id}"></a></td>
+            <td th:text="${purchase.supplier}"></td>
+            <td th:text="${purchase.status.label()}"></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

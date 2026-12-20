@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Заказы')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <h1>Заказы</h1>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <form method="post" th:action="@{/orders}"><button>Новый заказ</button></form>
+    <h2>Черновики</h2>
+    <p th:if="${drafts.empty}">Черновиков пока нет.</p>
+    <ul th:unless="${drafts.empty}">
+        <li th:each="order : ${drafts}">
+            <a th:href="@{/orders/{id}(id=${order.id})}" th:text="|Заказ №${order.id}|"></a>
+        </li>
+    </ul>
+
+    <h2>Кухонная доска</h2>
+    <p th:if="${kitchen.empty}">Активных заказов нет.</p>
+    <table th:unless="${kitchen.empty}">
+        <thead><tr><th>Заказ</th><th>Статус</th><th>Позиции</th></tr></thead>
+        <tbody>
+        <tr th:each="ticket : ${kitchen}">
+            <td><a th:href="@{/orders/{id}(id=${ticket.order.id})}" th:text="|№${ticket.order.id}|"></a></td>
+            <td th:text="${ticket.order.status.label()}"></td>
+            <td><ul>
+                <li th:each="line : ${ticket.lines}">
+                    <span th:text="|${line.name} × ${line.quantity}|"></span>
+                    <span th:if="${line.ready}"> · готово</span>
+                </li>
+            </ul></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>История</h2>
+    <p th:if="${history.empty}">Завершённых заказов пока нет.</p>
+    <table th:unless="${history.empty}">
+        <thead><tr><th>Заказ</th><th>Статус</th></tr></thead>
+        <tbody><tr th:each="order : ${history}">
+            <td><a th:href="@{/orders/{id}(id=${order.id})}" th:text="|№${order.id}|"></a></td>
+            <td th:text="${order.status.label()}"></td>
+        </tr></tbody>
+    </table>
+</main>
+</body>
+</html>

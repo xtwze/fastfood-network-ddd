@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Подсчёт остатков')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <p><a th:href="@{/inventory}">Склад</a></p>
+    <h1 th:text="|Подсчёт остатков · ${product.label()}|"></h1>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p th:if="${countForm.batches.empty}">У этого продукта нет пригодных партий для подсчёта.</p>
+    <form th:unless="${countForm.batches.empty}" method="post"
+          th:action="@{/inventory/{product}/count(product=${product.name()})}">
+        <input type="hidden" name="version" th:value="${countForm.version}">
+        <table>
+            <thead><tr><th>Партия</th><th>Годен до</th><th>В учёте, кг</th><th>Фактический остаток, кг</th></tr></thead>
+            <tbody><tr th:each="batch : ${countForm.batches}">
+                <td th:text="${batch.id}"></td><td th:text="${batch.expiresOn}"></td><td th:text="${batch.quantity}"></td>
+                <td>
+                    <input type="number" min="0" max="999999999.999" step="0.001" required
+                           th:aria-label="|Фактический остаток партии ${batch.id}, кг|" th:name="|actual-${batch.id}|">
+                </td>
+            </tr></tbody>
+        </table>
+        <p><button>Зафиксировать подсчёт</button></p>
+    </form>
+</main>
+</body>
+</html>

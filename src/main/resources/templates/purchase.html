@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Карточка закупки')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main th:with="status=${purchase.status.name()}">
+    <p><a th:href="@{/purchasing}">Все закупки</a></p>
+    <h1 th:text="|Закупка №${purchase.id}|"></h1>
+    <p>Поставщик <strong th:text="${purchase.supplier}"></strong></p>
+    <p>Статус <strong th:text="${purchase.status.label()}"></strong></p>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <h2>Позиции</h2>
+    <p th:if="${lines.empty}">Добавьте продукты в черновик.</p>
+    <table th:unless="${lines.empty}">
+        <thead><tr><th>Продукт</th><th>Количество, кг</th><th>Годен до</th><th th:if="${status == 'DRAFT'}">Действие</th></tr></thead>
+        <tbody>
+        <tr th:each="line : ${lines}">
+            <td th:text="${line.product.label()}"></td>
+            <td th:text="${line.quantity}"></td>
+            <td th:text="${line.expiresOn ?: '—'}"></td>
+            <td th:if="${status == 'DRAFT'}">
+                <form method="post" th:action="@{/purchasing/{id}/remove-line(id=${purchase.id})}">
+                    <input type="hidden" name="lineId" th:value="${line.id}">
+                    <button class="secondary">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <section th:switch="${status}" class="panel">
+        <div th:case="'DRAFT'">
+            <form method="post" th:action="@{/purchasing/{id}/add-line(id=${purchase.id})}">
+                <label for="product">Продукт</label>
+                <select id="product" name="product">
+                    <option th:each="product : ${products}" th:value="${product.name()}" th:text="${product.label()}"></option>
+                </select>
+                <label for="quantity">Количество, кг</label>
+                <input id="quantity" name="quantity" type="number" step="0.001" min="0.001" max="999999999.999" required>
+                <button>Добавить</button>
+            </form>
+            <form method="post" th:action="@{/purchasing/{id}/send(id=${purchase.id})}">
+                <button th:disabled="${lines.empty}">Отправить поставщику</button>
+            </form>
+        </div>
+        <form th:case="'SENT'" method="post" th:action="@{/purchasing/{id}/reply(id=${purchase.id})}">
+            <button>Получить ответ поставщика</button>
+        </form>
+        <form th:case="'CONFIRMED'" method="post" th:action="@{/purchasing/{id}/ship(id=${purchase.id})}">
+            <button>Зарегистрировать отгрузку</button>
+        </form>
+        <form th:case="'SHIPPED'" method="post" th:action="@{/purchasing/{id}/arrive(id=${purchase.id})}">
+            <button>Зарегистрировать прибытие</button>
+        </form>
+        <div th:case="'ARRIVED'">
+            <form method="post" th:action="@{/purchasing/{id}/pass(id=${purchase.id})}">
+                <div class="field" th:each="line : ${lines}">
+                    <label th:for="|expires-${line.id}|" th:text="|Годен до · ${line.product.label()}, строка №${line.id}|"></label>
+                    <input type="date" th:id="|expires-${line.id}|" th:name="|expires-${line.id}|" required>
+                </div>
+                <button>Подтвердить качество</button>
+            </form>
+            <form method="post" th:action="@{/purchasing/{id}/fail(id=${purchase.id})}">
+                <button class="secondary">Зафиксировать брак</button>
+            </form>
+        </div>
+        <form th:case="'PASSED'" method="post" th:action="@{/purchasing/{id}/accept(id=${purchase.id})}">
+            <button>Принять и оприходовать</button>
+        </form>
+        <form th:case="'FAILED'" method="post" th:action="@{/purchasing/{id}/return(id=${purchase.id})}">
+            <button>Отклонить и оформить возврат</button>
+        </form>
+        <form th:case="'RETURN_PENDING'" method="post" th:action="@{/purchasing/{id}/finish-return(id=${purchase.id})}">
+            <button>Подтвердить возврат</button>
+        </form>
+        <p th:case="'ACCEPTED'"><a th:href="@{/inventory}">Посмотреть партии на складе</a></p>
+        <p th:case="'REFUSED'">Поставка отменена.</p>
+        <p th:case="'RETURNED'">Возврат подтверждён.</p>
+    </section>
+</main>
+</body>
+</html>

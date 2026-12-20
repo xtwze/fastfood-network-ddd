@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Отчёт')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <h1>Отчёт по выданным заказам</h1>
+    <form class="panel" method="get" th:action="@{/analytics}">
+        <label for="from">С</label>
+        <input id="from" type="date" name="from" th:value="${from}" required>
+        <label for="to">По</label>
+        <input id="to" type="date" name="to" th:value="${to}" required>
+        <button>Показать</button>
+    </form>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <table th:if="${stats}">
+        <thead><tr><th>Выдано заказов</th><th>Сумма выданных заказов, ₽</th></tr></thead>
+        <tbody><tr><td th:text="${stats.count}"></td><td th:text="${stats.total.setScale(2)}"></td></tr></tbody>
+    </table>
+    <p>Даты указаны по московскому времени. Новая выдача появится в отчёте после фоновой выгрузки.</p>
+</main>
+</body>
+</html>

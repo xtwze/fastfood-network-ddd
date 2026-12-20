@@ -1,0 +1,13 @@
+<clickhouse>
+    <profiles><default><max_threads>4</max_threads></default></profiles>
+    <users>
+        <fastfood>
+            <password>local-fastfood</password>
+            <networks><ip>127.0.0.1</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <access_management>1</access_management>
+        </fastfood>
+    </users>
+    <quotas><default/></quotas>
+</clickhouse>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Пополнение запаса')}"></head>
+<body>
+<header th:replace="~{layout :: header}"></header>
+<main>
+    <p><a th:href="@{/inventory}">Склад</a></p>
+    <h1 th:text="|Пополнение запаса · ${product.label()}|"></h1>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <form class="panel" method="post" th:action="@{/purchasing/replenish}">
+        <input type="hidden" name="product" th:value="${product.name()}">
+        <div class="field">
+            <label for="supplier">Поставщик</label>
+            <select id="supplier" name="supplier">
+                <option th:each="supplier : ${suppliers}" th:text="${supplier}"></option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="quantity">Количество, кг</label>
+            <input id="quantity" name="quantity" type="number" min="0.001" max="999999999.999"
+                   step="0.001" required th:value="${quantity}">
+        </div>
+        <button>Сохранить черновик</button>
+    </form>
+</main>
+</body>
+</html>
