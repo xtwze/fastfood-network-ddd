@@ -30,6 +30,7 @@ class PageCacheFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getRequestURI().substring(request.getContextPath().length());
+        // юзеры с сессией получают страницу напрямую, там могут быть сообщения после формы
         String page = cacheablePage(request, path);
         if (page == null) {
             chain.doFilter(request, response);

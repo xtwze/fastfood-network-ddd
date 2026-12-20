@@ -31,6 +31,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 import ru.fastfood.Product;
 import ru.fastfood.inventory.api.StockReceiving.ReceiptLine;
+import ru.fastfood.inventory.service.Inventory;
+import ru.fastfood.inventory.service.StockRejected;
+import ru.fastfood.inventory.service.Stocktaking;
 
 @SpringBootTest(properties = "fastfood.analytics.export-cron=-")
 @AutoConfigureMockMvc

@@ -44,6 +44,7 @@ class ClickHouseReport {
 
     CompletedOrdersStats report(Instant from, Instant until) throws IOException, InterruptedException {
         createTable();
+        // при повторной отправке строк может быть несколько, в отчёте считаем каждый ID один раз
         String result = query("""
                 select count(), sum(order_total)
                 from (

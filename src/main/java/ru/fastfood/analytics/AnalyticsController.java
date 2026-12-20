@@ -22,6 +22,7 @@ class AnalyticsController {
     @GetMapping("/analytics")
     String report(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
                   Model model, HttpServletResponse response) {
+        // если юзер не выбрал период, показываем отчёт за сегодня
         LocalDate today = LocalDate.now(clock);
         LocalDate start = from == null ? today : from;
         LocalDate end = to == null ? today : to;

@@ -49,6 +49,7 @@ public class PageCache {
 
     public void invalidate() {
         try {
+            // меняем версию ключей, старые страницы сами исчезнут по TTL
             redis.opsForValue().set(generationKey, UUID.randomUUID().toString());
         } catch (DataAccessException failure) {
             // Cached pages have a short TTL if invalidation cannot reach Redis.

@@ -96,6 +96,7 @@ class Orders {
     @Transactional
     public void place(long id) {
         require(id, DRAFT);
+        // после передачи на кухню изменение меню уже не меняет название и цену в заказе
         if (freezeLines(id) == 0) {
             throw new OrderRejected("Добавьте хотя бы одну позицию.");
         }
@@ -108,6 +109,7 @@ class Orders {
         setStatus(id, COOKING);
     }
 
+    // готовность отмечаем по позициям, заказ станет готовым после последней
     @Transactional
     public void ready(long id, long line) {
         require(id, COOKING);
@@ -127,6 +129,7 @@ class Orders {
         Instant now = clock.instant();
         db.update("update customer_order set status = ?, issued_at = ? where id = ?",
                 ISSUED.name(), now.atOffset(ZoneOffset.UTC), id);
+        // выдачу и факт для отчёта сохраняем вместе, чтобы очередь пережила перезапуск
         outbox.enqueue(id, now, total(lines(id)));
     }
 

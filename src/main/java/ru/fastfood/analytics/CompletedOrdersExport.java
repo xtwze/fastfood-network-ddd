@@ -33,6 +33,7 @@ class CompletedOrdersExport {
         try {
             clickHouse.append(entries);
             pageCache.invalidate();
+            // только после ответа ClickHouse отмечаем записи, иначе попробуем снова
             entries.forEach(entry -> orders.markExported(entry.orderId()));
         } catch (IOException error) {
             LOG.warn("Выгрузка будет повторена: {}", error.getClass().getSimpleName());

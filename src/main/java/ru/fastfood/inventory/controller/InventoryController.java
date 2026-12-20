@@ -1,4 +1,4 @@
-package ru.fastfood.inventory;
+package ru.fastfood.inventory.controller;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import ru.fastfood.Product;
+import ru.fastfood.inventory.service.Inventory;
+import ru.fastfood.inventory.service.StockRejected;
+import ru.fastfood.inventory.service.Stocktaking;
 
 @Controller
 class InventoryController {
@@ -63,6 +66,7 @@ class InventoryController {
     String record(@PathVariable Product product, @RequestParam long version,
                   @RequestParam Map<String, String> form, RedirectAttributes redirect) {
         try {
+            // поля actual-* разбираем в пары: ID партии и сколько нашли на складе
             Map<Long, BigDecimal> actual = new HashMap<>();
             form.forEach((key, value) -> {
                 if (key.startsWith("actual-") && !value.isBlank()) {

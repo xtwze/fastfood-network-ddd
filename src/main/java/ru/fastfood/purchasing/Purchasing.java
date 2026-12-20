@@ -95,6 +95,7 @@ class Purchasing {
 
     @Transactional
     public void checkReply(long id) {
+        // поставщика можно подменить в тесте, переходы статусов остаются здесь
         Purchase purchase = require(id, SENT);
         PurchaseStatus status = switch (supplierPort.replyTo(id, purchase.supplier())) {
             case CONFIRMED -> CONFIRMED;
@@ -115,6 +116,7 @@ class Purchasing {
         setStatus(id, ARRIVED);
     }
 
+    // срок годности записываем отдельно для каждой строки поставки
     @Transactional
     public void passInspection(long id, Map<Long, LocalDate> dates) {
         require(id, ARRIVED);
@@ -137,11 +139,13 @@ class Purchasing {
 
     @Transactional
     public void accept(long id) {
+        // блокировка закупки держится до конца транзакции, второй запрос дождётся первого
         require(id, PASSED);
         List<ReceiptLine> receipt = lines(id).stream()
                 .map(line -> new ReceiptLine(line.id(), line.product(), line.quantity(), line.expiresOn()))
                 .toList();
         setStatus(id, ACCEPTED);
+        // если склад не запишет хотя бы одну партию, статус приёмки тоже откатится
         stock.receive(receipt);
     }
 
