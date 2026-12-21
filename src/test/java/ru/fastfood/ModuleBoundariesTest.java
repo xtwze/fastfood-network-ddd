@@ -22,7 +22,8 @@ class ModuleBoundariesTest {
 
     @ArchTest
     static final ArchRule analyticsUsesOnlyOrdersApi = noClasses().that().resideInAPackage("..analytics..")
-            .should().dependOnClassesThat().resideInAPackage("..orders");
+            .should().dependOnClassesThat(resideInAPackage("..orders..")
+                    .and(not(resideInAPackage("..orders.api.."))));
 
     @ArchTest
     static final ArchRule ordersDoNotDependOnAnalytics = noClasses().that().resideInAPackage("..orders..")

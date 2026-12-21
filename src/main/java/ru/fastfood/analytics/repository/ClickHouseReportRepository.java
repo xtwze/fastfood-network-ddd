@@ -1,4 +1,4 @@
-package ru.fastfood.analytics;
+package ru.fastfood.analytics.repository;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -14,17 +14,19 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
+
+import ru.fastfood.analytics.dto.CompletedOrdersStatsDto;
 import ru.fastfood.orders.api.CompletedOrders.Entry;
 
-@Component
-class ClickHouseReport {
+@Repository
+public class ClickHouseReportRepository {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     private final URI endpoint;
     private final String user;
     private final String password;
 
-    ClickHouseReport(@Value("${fastfood.analytics.url}") String url,
+    public ClickHouseReportRepository(@Value("${fastfood.analytics.url}") String url,
                      @Value("${fastfood.analytics.database}") String database,
                      @Value("${fastfood.analytics.user}") String user,
                      @Value("${fastfood.analytics.password}") String password) {
@@ -34,7 +36,7 @@ class ClickHouseReport {
         this.password = password;
     }
 
-    void append(List<Entry> entries) throws IOException, InterruptedException {
+    public void append(List<Entry> entries) throws IOException, InterruptedException {
         createTable();
         String values = entries.stream().map(entry -> "(%d, fromUnixTimestamp64Micro(%d), %s)".formatted(
                 entry.orderId(), micros(entry.issuedAt()), entry.total().toPlainString()))
@@ -42,7 +44,7 @@ class ClickHouseReport {
         query("insert into completed_order (order_id, issued_at, total) values " + values);
     }
 
-    CompletedOrdersStats report(Instant from, Instant until) throws IOException, InterruptedException {
+    public CompletedOrdersStatsDto report(Instant from, Instant until) throws IOException, InterruptedException {
         createTable();
         // при повторной отправке строк может быть несколько, в отчёте считаем каждый ID один раз
         String result = query("""
@@ -56,7 +58,7 @@ class ClickHouseReport {
                 format TSV
                 """.formatted(micros(from), micros(until)));
         String[] parts = result.strip().split("\t");
-        return new CompletedOrdersStats(Long.parseLong(parts[0]), new BigDecimal(parts[1]));
+        return new CompletedOrdersStatsDto(Long.parseLong(parts[0]), new BigDecimal(parts[1]));
     }
 
     private void createTable() throws IOException, InterruptedException {

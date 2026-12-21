@@ -1,8 +1,9 @@
-package ru.fastfood.orders;
+package ru.fastfood.orders.controller;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,10 +12,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import ru.fastfood.orders.dto.KitchenTicketDto;
+import ru.fastfood.orders.dto.OrderDto;
+import ru.fastfood.orders.model.OrderStatus;
+import ru.fastfood.orders.service.OrderRejected;
+import ru.fastfood.orders.service.Orders;
+
 @Controller
 class OrdersController {
-    record Ticket(Orders.Order order, List<Orders.Line> lines) {}
-
     private final Orders orders;
 
     OrdersController(Orders orders) {
@@ -23,14 +28,14 @@ class OrdersController {
 
     @GetMapping("/orders")
     String board(Model model) {
-        List<Orders.Order> all = orders.all();
+        List<OrderDto> all = orders.all();
         model.addAttribute("drafts", all.stream().filter(order -> order.status() == OrderStatus.DRAFT).toList());
         model.addAttribute("kitchen", all.stream()
                 .filter(order -> switch (order.status()) {
                     case PLACED, COOKING, READY -> true;
                     default -> false;
                 })
-                .map(order -> new Ticket(order, orders.lines(order.id()))).toList());
+                .map(order -> new KitchenTicketDto(order, orders.lines(order.id()))).toList());
         model.addAttribute("history", all.stream().filter(order -> order.status() == OrderStatus.ISSUED
                 || order.status() == OrderStatus.CANCELED).toList());
         return "orders";

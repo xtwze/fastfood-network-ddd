@@ -1,6 +1,6 @@
-package ru.fastfood.purchasing;
+package ru.fastfood.purchasing.service;
 
-import static ru.fastfood.purchasing.PurchaseStatus.*;
+import static ru.fastfood.purchasing.model.PurchaseStatus.*;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -8,56 +8,52 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import ru.fastfood.Product;
-import ru.fastfood.inventory.api.StockReceiving;
 import ru.fastfood.inventory.api.StockReceiving.ReceiptLine;
+import ru.fastfood.inventory.api.StockReceiving;
+import ru.fastfood.purchasing.api.SupplierPort;
+import ru.fastfood.purchasing.dto.PurchaseDto;
+import ru.fastfood.purchasing.dto.PurchaseLineDto;
+import ru.fastfood.purchasing.model.PurchaseEntity;
+import ru.fastfood.purchasing.model.PurchaseStatus;
+import ru.fastfood.purchasing.repository.PurchaseRepository;
 
 @Service
-class Purchasing {
-    static final List<String> SUPPLIERS = List.of("Основной поставщик", "Резервный поставщик");
+public class Purchasing {
+    public static final List<String> SUPPLIERS = List.of("Основной поставщик", "Резервный поставщик");
 
-    record Purchase(long id, String supplier, PurchaseStatus status) {}
-    record Line(long id, Product product, BigDecimal quantity, LocalDate expiresOn) {}
-
-    private static final RowMapper<Purchase> PURCHASE = (rs, i) -> new Purchase(
-            rs.getLong("id"), rs.getString("supplier"), PurchaseStatus.valueOf(rs.getString("status")));
-
-    private final JdbcTemplate db;
+    private final PurchaseRepository repository;
     private final SupplierPort supplierPort;
     private final StockReceiving stock;
     private final Clock clock;
 
-    Purchasing(JdbcTemplate db, SupplierPort supplierPort, StockReceiving stock, Clock clock) {
-        this.db = db;
+    Purchasing(PurchaseRepository repository, SupplierPort supplierPort, StockReceiving stock, Clock clock) {
+        this.repository = repository;
         this.supplierPort = supplierPort;
         this.stock = stock;
         this.clock = clock;
     }
 
-    List<Purchase> all() {
-        return db.query("select * from purchase order by id desc", PURCHASE);
+    public List<PurchaseDto> all() {
+        return repository.findAllPurchases();
     }
 
-    Purchase get(long id) {
+    public PurchaseDto get(long id) {
         return find(id, false);
     }
 
-    List<Line> lines(long id) {
-        return db.query("select * from purchase_line where purchase_id = ? order by id", (rs, i) ->
-                new Line(rs.getLong("id"), Product.valueOf(rs.getString("product_code")),
-                        rs.getBigDecimal("quantity"), rs.getObject("expires_on", LocalDate.class)), id);
+    public List<PurchaseLineDto> lines(long id) {
+        return repository.findLines(id);
     }
 
-    long create(String supplier) {
+    public long create(String supplier) {
         if (!SUPPLIERS.contains(supplier)) {
             throw new PurchaseRejected("Выберите поставщика из списка.");
         }
-        return db.queryForObject("insert into purchase(supplier, status) values (?, ?) returning id",
-                Long.class, supplier, DRAFT.name());
+        return repository.save(new PurchaseEntity(supplier, DRAFT)).getId();
     }
 
     @Transactional
@@ -74,14 +70,13 @@ class Purchasing {
                 || quantity.compareTo(new BigDecimal("999999999.999")) > 0) {
             throw new PurchaseRejected("Введите положительное количество с точностью до 0,001 кг.");
         }
-        db.update("insert into purchase_line(purchase_id, product_code, quantity) values (?, ?, ?)",
-                id, product.name(), quantity);
+        repository.insertLine(id, product.name(), quantity);
     }
 
     @Transactional
     public void removeLine(long id, long lineId) {
         require(id, DRAFT);
-        db.update("delete from purchase_line where purchase_id = ? and id = ?", id, lineId);
+        repository.deleteLine(id, lineId);
     }
 
     @Transactional
@@ -90,30 +85,30 @@ class Purchasing {
         if (lines(id).isEmpty()) {
             throw new PurchaseRejected("Добавьте хотя бы одну позицию.");
         }
-        setStatus(id, SENT);
+        repository.setStatus(id, SENT);
     }
 
     @Transactional
     public void checkReply(long id) {
         // поставщика можно подменить в тесте, переходы статусов остаются здесь
-        Purchase purchase = require(id, SENT);
+        PurchaseDto purchase = require(id, SENT);
         PurchaseStatus status = switch (supplierPort.replyTo(id, purchase.supplier())) {
             case CONFIRMED -> CONFIRMED;
             case REFUSED -> REFUSED;
         };
-        setStatus(id, status);
+        repository.setStatus(id, status);
     }
 
     @Transactional
     public void ship(long id) {
         require(id, CONFIRMED);
-        setStatus(id, SHIPPED);
+        repository.setStatus(id, SHIPPED);
     }
 
     @Transactional
     public void arrive(long id) {
         require(id, SHIPPED);
-        setStatus(id, ARRIVED);
+        repository.setStatus(id, ARRIVED);
     }
 
     // срок годности записываем отдельно для каждой строки поставки
@@ -121,20 +116,20 @@ class Purchasing {
     public void passInspection(long id, Map<Long, LocalDate> dates) {
         require(id, ARRIVED);
         LocalDate today = LocalDate.now(clock);
-        for (Line line : lines(id)) {
+        for (PurchaseLineDto line : lines(id)) {
             LocalDate date = dates.get(line.id());
             if (date == null || date.isBefore(today)) {
                 throw new PurchaseRejected("Укажите действующий срок годности для каждой партии.");
             }
-            db.update("update purchase_line set expires_on = ? where id = ?", date, line.id());
+            repository.setExpiry(line.id(), date);
         }
-        setStatus(id, PASSED);
+        repository.setStatus(id, PASSED);
     }
 
     @Transactional
     public void failInspection(long id) {
         require(id, ARRIVED);
-        setStatus(id, FAILED);
+        repository.setStatus(id, FAILED);
     }
 
     @Transactional
@@ -144,7 +139,7 @@ class Purchasing {
         List<ReceiptLine> receipt = lines(id).stream()
                 .map(line -> new ReceiptLine(line.id(), line.product(), line.quantity(), line.expiresOn()))
                 .toList();
-        setStatus(id, ACCEPTED);
+        repository.setStatus(id, ACCEPTED);
         // если склад не запишет хотя бы одну партию, статус приёмки тоже откатится
         stock.receive(receipt);
     }
@@ -152,30 +147,29 @@ class Purchasing {
     @Transactional
     public void startReturn(long id) {
         require(id, FAILED);
-        setStatus(id, RETURN_PENDING);
+        repository.setStatus(id, RETURN_PENDING);
     }
 
     @Transactional
     public void finishReturn(long id) {
         require(id, RETURN_PENDING);
-        setStatus(id, RETURNED);
+        repository.setStatus(id, RETURNED);
     }
 
-    private Purchase require(long id, PurchaseStatus expected) {
-        Purchase purchase = find(id, true);
+    private PurchaseDto require(long id, PurchaseStatus expected) {
+        PurchaseDto purchase = find(id, true);
         if (purchase.status() != expected) {
             throw new PurchaseRejected("Действие недоступно для статуса «" + purchase.status().label() + "».");
         }
         return purchase;
     }
 
-    private Purchase find(long id, boolean lock) {
-        String sql = "select * from purchase where id = ?" + (lock ? " for update" : "");
-        return db.query(sql, PURCHASE, id).stream().findFirst()
+    private PurchaseDto find(long id, boolean lock) {
+        if (lock) {
+            repository.lock(id);
+        }
+        return repository.findPurchase(id)
                 .orElseThrow(() -> new PurchaseRejected("Закупка не найдена."));
     }
 
-    private void setStatus(long id, PurchaseStatus status) {
-        db.update("update purchase set status = ? where id = ?", status.name(), id);
-    }
 }

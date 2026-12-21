@@ -1,21 +1,25 @@
-package ru.fastfood.analytics;
+package ru.fastfood.analytics.controller;
 
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
+
 import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import ru.fastfood.analytics.service.AnalyticsReportService;
+
 @Controller
 class AnalyticsController {
-    private final ClickHouseReport clickHouse;
+    private final AnalyticsReportService reports;
     private final Clock clock;
 
-    AnalyticsController(ClickHouseReport clickHouse, Clock clock) {
-        this.clickHouse = clickHouse;
+    AnalyticsController(AnalyticsReportService reports, Clock clock) {
+        this.reports = reports;
         this.clock = clock;
     }
 
@@ -35,8 +39,7 @@ class AnalyticsController {
         }
 
         try {
-            model.addAttribute("stats", clickHouse.report(start.atStartOfDay(clock.getZone()).toInstant(),
-                    end.plusDays(1).atStartOfDay(clock.getZone()).toInstant()));
+            model.addAttribute("stats", reports.report(start, end));
         } catch (IOException error) {
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             model.addAttribute("error", "ClickHouse временно недоступен. Повторите запрос позже.");

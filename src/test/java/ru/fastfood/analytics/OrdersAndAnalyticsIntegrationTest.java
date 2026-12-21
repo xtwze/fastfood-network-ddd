@@ -31,6 +31,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import ru.fastfood.analytics.dto.CompletedOrdersStatsDto;
+import ru.fastfood.analytics.repository.ClickHouseReportRepository;
+import ru.fastfood.analytics.service.CompletedOrdersExport;
 import ru.fastfood.orders.api.CompletedOrders;
 
 @SpringBootTest(properties = "fastfood.analytics.export-cron=-")
@@ -55,7 +59,7 @@ class OrdersAndAnalyticsIntegrationTest {
     @Autowired JdbcTemplate db;
     @Autowired MockMvc mvc;
     @Autowired CompletedOrders queue;
-    @Autowired ClickHouseReport report;
+    @Autowired ClickHouseReportRepository report;
     @Autowired CompletedOrdersExport exporter;
     @MockitoBean Clock clock;
 
@@ -169,7 +173,7 @@ class OrdersAndAnalyticsIntegrationTest {
     void unavailableEndpointLeavesIssuedOrderPendingAndNewExporterRecovers() throws Exception {
         long id = cooked();
         action(id, "issue");
-        var unavailable = new ClickHouseReport("http://127.0.0.1:1", SCHEMA, USER, PASSWORD);
+        var unavailable = new ClickHouseReportRepository("http://127.0.0.1:1", SCHEMA, USER, PASSWORD);
         new CompletedOrdersExport(queue, unavailable).export();
         assertStatus(id, "ISSUED");
         assertThat(queue.pending()).hasSize(1);
@@ -243,7 +247,7 @@ class OrdersAndAnalyticsIntegrationTest {
                 Long.class, orderId, menuItem);
     }
 
-    private static void assertStats(CompletedOrdersStats stats, long count, String amount) {
+    private static void assertStats(CompletedOrdersStatsDto stats, long count, String amount) {
         assertThat(stats.count()).isEqualTo(count);
         assertThat(stats.total()).isEqualByComparingTo(new BigDecimal(amount));
     }

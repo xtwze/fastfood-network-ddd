@@ -13,6 +13,7 @@ import ru.fastfood.inventory.dto.StockCountFormDto;
 import ru.fastfood.inventory.repository.StocktakingRepository;
 import ru.fastfood.inventory.model.StockData.Count;
 import ru.fastfood.inventory.model.StockData.CountLine;
+import ru.fastfood.inventory.model.StockCountEntity;
 import ru.fastfood.inventory.model.StockData.Batch;
 import ru.fastfood.inventory.model.StockData.MovementKind;
 
@@ -47,7 +48,7 @@ public class Stocktaking {
         actual.values().forEach(Inventory::validateQuantity);
 
         // сохраняем и учётное количество, и сколько насчитали на складе
-        long id = repository.create(product, version);
+        long id = repository.save(new StockCountEntity(product, version)).getId();
         for (Batch batch : batches) {
             repository.addLine(id, batch.id(), batch.quantity(), actual.get(batch.id()));
         }

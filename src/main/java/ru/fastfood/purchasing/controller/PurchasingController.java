@@ -1,4 +1,4 @@
-package ru.fastfood.purchasing;
+package ru.fastfood.purchasing.controller;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -14,8 +14,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 import ru.fastfood.Product;
 import ru.fastfood.inventory.api.StockShortage;
+import ru.fastfood.purchasing.service.PurchaseRejected;
+import ru.fastfood.purchasing.service.Purchasing;
 
 @Controller
 class PurchasingController {

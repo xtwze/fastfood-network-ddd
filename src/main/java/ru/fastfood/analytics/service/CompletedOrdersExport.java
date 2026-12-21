@@ -1,27 +1,30 @@
-package ru.fastfood.analytics;
+package ru.fastfood.analytics.service;
 
 import java.io.IOException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
+import ru.fastfood.analytics.repository.ClickHouseReportRepository;
 import ru.fastfood.orders.api.CompletedOrders;
 
 @Component
-class CompletedOrdersExport {
+public class CompletedOrdersExport {
     private static final Logger LOG = LoggerFactory.getLogger(CompletedOrdersExport.class);
 
     private final CompletedOrders orders;
-    private final ClickHouseReport clickHouse;
+    private final ClickHouseReportRepository clickHouse;
 
 
-    CompletedOrdersExport(CompletedOrders orders, ClickHouseReport clickHouse) {
+    public CompletedOrdersExport(CompletedOrders orders, ClickHouseReportRepository clickHouse) {
         this.orders = orders;
         this.clickHouse = clickHouse;
     }
 
     @Scheduled(cron = "${fastfood.analytics.export-cron:*/5 * * * * *}")
-    void export() {
+    public void export() {
         var entries = orders.pending();
         if (entries.isEmpty()) {
             return;

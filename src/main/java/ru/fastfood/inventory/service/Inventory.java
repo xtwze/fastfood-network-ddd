@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.fastfood.Product;
 import ru.fastfood.inventory.dto.InventoryOverviewDto;
 import ru.fastfood.inventory.repository.InventoryRepository;
+import ru.fastfood.inventory.model.InventoryBatchEntity;
 import ru.fastfood.inventory.model.StockData.Batch;
 import ru.fastfood.inventory.model.StockData.MovementKind;
 import ru.fastfood.inventory.model.StockData.Movement;
@@ -39,8 +40,9 @@ public class Inventory implements StockReceiving, StockShortage {
         products.forEach(this::lock);
         LocalDate date = today();
         for (ReceiptLine line : lines) {
-            long batchId = repository.insertBatch(line);
-            repository.recordMovement(batchId, MovementKind.RECEIPT, line.quantity());
+            long batchId = repository.save(new InventoryBatchEntity(line.sourceLineId(), line.product(),
+                    line.quantity(), line.expiresOn())).getId();
+            repository.recordMovement(batchId, MovementKind.RECEIPT.name(), line.quantity());
         }
         products.forEach(product -> stockChanged(product, date));
     }
@@ -113,19 +115,19 @@ public class Inventory implements StockReceiving, StockShortage {
     }
 
     long lock(Product product) {
-        return repository.lock(product);
+        return repository.lock(product.name());
     }
 
     void setQuantity(Batch batch, BigDecimal quantity, MovementKind kind) {
         BigDecimal delta = quantity.subtract(batch.quantity());
         if (delta.signum() != 0) {
             repository.updateQuantity(batch.id(), quantity);
-            repository.recordMovement(batch.id(), kind, delta);
+            repository.recordMovement(batch.id(), kind.name(), delta);
         }
     }
 
     void stockChanged(Product product, LocalDate date) {
-        repository.incrementVersion(product);
+        repository.incrementVersion(product.name());
         refreshCritical(product, date);
     }
 
@@ -145,9 +147,9 @@ public class Inventory implements StockReceiving, StockShortage {
         // событие пишем при переходе ниже порога, пока дефицит держится — без повторов
         boolean critical = stored.usable().compareTo(stored.threshold()) < 0;
         if (critical != stored.critical()) {
-            repository.updateCritical(product, critical);
+            repository.updateCritical(product.name(), critical);
             if (critical) {
-                repository.recordCritical(product, stored);
+                repository.recordCritical(product.name(), stored.usable(), stored.threshold());
             }
         }
         return new Balance(product, stored.usable(), stored.threshold(), stored.version(), critical);

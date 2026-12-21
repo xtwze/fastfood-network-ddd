@@ -1,4 +1,4 @@
-package ru.fastfood.purchasing;
+package ru.fastfood.purchasing.model;
 
 public enum PurchaseStatus {
     DRAFT("Черновик"),

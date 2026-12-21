@@ -27,7 +27,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+
 import ru.fastfood.Product;
+import ru.fastfood.purchasing.api.SupplierPort;
+import ru.fastfood.purchasing.model.PurchaseStatus;
+import ru.fastfood.purchasing.service.PurchaseRejected;
+import ru.fastfood.purchasing.service.Purchasing;
 
 @SpringBootTest(properties = "fastfood.analytics.export-cron=-")
 @AutoConfigureMockMvc

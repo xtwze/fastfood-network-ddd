@@ -1,4 +1,4 @@
-package ru.fastfood.purchasing;
+package ru.fastfood.purchasing.api;
 
 public interface SupplierPort {
     enum Reply { CONFIRMED, REFUSED }

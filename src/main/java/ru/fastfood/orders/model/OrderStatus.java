@@ -1,6 +1,6 @@
-package ru.fastfood.orders;
+package ru.fastfood.orders.model;
 
-enum OrderStatus {
+public enum OrderStatus {
     DRAFT("Черновик"), PLACED("На кухне"), COOKING("Готовится"),
     READY("Готов"), ISSUED("Выдан"), CANCELED("Отменён");
 
