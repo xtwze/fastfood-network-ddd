@@ -32,7 +32,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.fastfood.orders.api.CompletedOrders;
-import ru.fastfood.web.PageCache;
 
 @SpringBootTest(properties = "fastfood.analytics.export-cron=-")
 @AutoConfigureMockMvc
@@ -49,7 +48,6 @@ class OrdersAndAnalyticsIntegrationTest {
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         registry.add("spring.flyway.default-schema", () -> SCHEMA);
-        registry.add("fastfood.cache.namespace", () -> SCHEMA);
         registry.add("spring.datasource.hikari.schema", () -> SCHEMA);
         registry.add("fastfood.analytics.database", () -> SCHEMA);
     }
@@ -59,7 +57,6 @@ class OrdersAndAnalyticsIntegrationTest {
     @Autowired CompletedOrders queue;
     @Autowired ClickHouseReport report;
     @Autowired CompletedOrdersExport exporter;
-    @Autowired PageCache pageCache;
     @MockitoBean Clock clock;
 
     @BeforeAll
@@ -69,7 +66,6 @@ class OrdersAndAnalyticsIntegrationTest {
 
     @BeforeEach
     void reset() throws Exception {
-        pageCache.invalidate();
         db.execute("truncate completed_order_outbox, customer_order_line, customer_order");
         db.update("update menu_item set name = 'Чизбургер', price = 249 where id = 1");
         clickHouse("drop table if exists " + SCHEMA + ".completed_order sync");
@@ -174,12 +170,12 @@ class OrdersAndAnalyticsIntegrationTest {
         long id = cooked();
         action(id, "issue");
         var unavailable = new ClickHouseReport("http://127.0.0.1:1", SCHEMA, USER, PASSWORD);
-        new CompletedOrdersExport(queue, unavailable, pageCache).export();
+        new CompletedOrdersExport(queue, unavailable).export();
         assertStatus(id, "ISSUED");
         assertThat(queue.pending()).hasSize(1);
         assertStats(report.report(START, END), 0, "0.00");
 
-        new CompletedOrdersExport(queue, report, pageCache).export();
+        new CompletedOrdersExport(queue, report).export();
         assertThat(queue.pending()).isEmpty();
         assertStats(report.report(START, END), 1, "249.00");
         mvc.perform(get("/analytics").param("from", DATE.toString()).param("to", DATE.toString()))

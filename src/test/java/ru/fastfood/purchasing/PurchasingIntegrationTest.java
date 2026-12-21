@@ -23,8 +23,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -39,7 +37,6 @@ class PurchasingIntegrationTest {
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         registry.add("spring.flyway.default-schema", () -> SCHEMA);
-        registry.add("fastfood.cache.namespace", () -> SCHEMA);
         registry.add("spring.datasource.hikari.schema", () -> SCHEMA);
     }
 
@@ -47,14 +44,11 @@ class PurchasingIntegrationTest {
     @Autowired JdbcTemplate db;
     @Autowired Clock clock;
     @Autowired MockMvc mvc;
-    @Autowired StringRedisTemplate redis;
     @MockitoSpyBean SupplierPort supplier;
 
-    @Autowired ru.fastfood.web.PageCache testPageCache;
 
     @BeforeEach
     void reset() {
-        testPageCache.invalidate();
         db.execute("truncate inventory_count_line, inventory_count, inventory_movement, inventory_batch, purchase_line, purchase");
     }
 
@@ -64,23 +58,11 @@ class PurchasingIntegrationTest {
     }
 
     @Test
-    void listUsesRedisAndRefreshesAfterFormSubmission() throws Exception {
+    void listReflectsNewPurchaseOnNextRequest() throws Exception {
         mvc.perform(get("/purchasing")).andExpect(status().isOk())
                 .andExpect(content().string(containsText("Закупок пока нет.")));
-        String prefix = "fastfood:" + SCHEMA + ":html:v1:";
-        String generation = redis.opsForValue().get(prefix + "generation");
-        String pageKey = prefix + generation + ":/purchasing:" + LocalDate.now(clock);
-        assertThat(redis.opsForValue().get(pageKey)).contains("Закупок пока нет.");
-        assertThat(redis.getExpire(pageKey)).isPositive();
-
-        purchasing.create("Основной поставщик");
-        mvc.perform(get("/purchasing")).andExpect(content().string(containsText("Закупок пока нет.")));
-        mvc.perform(get("/purchasing").session(new MockHttpSession()))
-                .andExpect(content().string(containsText("Черновик")));
-
         mvc.perform(post("/purchasing").param("supplier", "Резервный поставщик"))
                 .andExpect(status().is3xxRedirection());
-        assertThat(redis.opsForValue().get(prefix + "generation")).isNotEqualTo(generation);
         mvc.perform(get("/purchasing")).andExpect(content().string(containsText("Черновик")));
     }
 

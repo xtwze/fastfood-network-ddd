@@ -45,7 +45,6 @@ class InventoryIntegrationTest {
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         registry.add("spring.flyway.default-schema", () -> SCHEMA);
-        registry.add("fastfood.cache.namespace", () -> SCHEMA);
         registry.add("spring.datasource.hikari.schema", () -> SCHEMA);
     }
 
@@ -56,11 +55,9 @@ class InventoryIntegrationTest {
     @Autowired MockMvc mvc;
     @MockitoBean Clock clock;
 
-    @Autowired ru.fastfood.web.PageCache testPageCache;
 
     @BeforeEach
     void reset() {
-        testPageCache.invalidate();
         db.execute("""
                 truncate inventory_count_line, inventory_count, inventory_movement, inventory_batch,
                          inventory_critical_event, purchase_line, purchase
@@ -306,7 +303,6 @@ class InventoryIntegrationTest {
     private void receive(long source, String quantity, LocalDate expires) {
         transaction.executeWithoutResult(status ->
                 inventory.receive(List.of(new ReceiptLine(source, Product.POTATO, new BigDecimal(quantity), expires))));
-        testPageCache.invalidate();
     }
 
     private long totalMovements(String kind) {
